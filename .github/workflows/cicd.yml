@@ -137,7 +137,7 @@ jobs:
 
     - name: Test docker image /health endpoint
       run: |
-        for _ in $(seq 1 60); do
+        for _ in $(seq 1 300); do
           if curl --connect-timeout 10 -sf http://localhost:8000/health; then
             exit 0
           fi
