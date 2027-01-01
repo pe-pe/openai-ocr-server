@@ -98,7 +98,7 @@ def _ensure_indra_models(directory: Path) -> bool:
                 type(exc).__name__,
             )
             return False
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 — catch all transient HF download errors
             last_error = exc
             tb = traceback.format_exc()
             logger.warning(
