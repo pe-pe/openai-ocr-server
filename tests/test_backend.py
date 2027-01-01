@@ -165,7 +165,7 @@ def test_indra_downloads_models_into_empty_dir(monkeypatch, tmp_path):
     model_dir = tmp_path / "indra-ocr"
     calls = []
 
-    def snapshot_download(repo_id, revision, allow_patterns, ignore_patterns, local_dir):
+    def snapshot_download(repo_id, revision, allow_patterns, local_dir):
         calls.append((repo_id, revision, Path(local_dir)))
         _write_indra_files(Path(local_dir))
         return Path(local_dir)
