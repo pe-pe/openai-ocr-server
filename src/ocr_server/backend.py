@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+import time
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -53,22 +54,42 @@ def _ensure_indra_models(directory: Path) -> bool:
     required = (*indra_models.FILES[:2], *indra_models.FILES[3:])
     if all((directory / name).exists() for name in required):
         return True
-    try:
-        snapshot_download(
-            indra_models.HF_REPO,
-            revision=indra_models.HF_REVISION,
-            allow_patterns=["*.onnx", "meta.json", "lm.npz", "lm_*.npz"],
-            ignore_patterns=list(indra_models.MATH_FILES),
-            local_dir=directory,
-        )
-    except OSError as exc:
-        logger.warning(
-            "indra_model_dir_not_writable path=%s error=%s; using default cache",
-            directory,
-            type(exc).__name__,
-        )
-        return False
-    return True
+
+    # Retry the HF download a few times with backoff: transient network
+    # errors (common on some hosted runners) should not permanently fail
+    # model loading — fall back to the backend's default cache if all
+    # retries are exhausted.
+    last_error: Exception | None = None
+    for attempt in range(3):
+        try:
+            snapshot_download(
+                indra_models.HF_REPO,
+                revision=indra_models.HF_REVISION,
+                allow_patterns=["*.onnx", "meta.json", "lm.npz", "lm_*.npz"],
+                ignore_patterns=list(indra_models.MATH_FILES),
+                local_dir=directory,
+            )
+            return True
+        except OSError as exc:
+            logger.warning(
+                "indra_model_dir_not_writable path=%s error=%s; using default cache",
+                directory,
+                type(exc).__name__,
+            )
+            return False
+        except Exception as exc:  # noqa: BLE001 — retry on transient HF errors
+            last_error = exc
+            logger.warning(
+                "indra_model_download_attempt_failed attempt=%d/%d error=%s",
+                attempt + 1,
+                3,
+                exc,
+            )
+            if attempt < 2:
+                time.sleep(2 ** attempt)
+
+    logger.error("indra_model_download_failed error=%s", last_error)
+    return False
 
 
 class Backend:
