@@ -86,7 +86,7 @@ def _ensure_indra_models(directory: Path) -> bool:
                 exc,
             )
             if attempt < 2:
-                time.sleep(2 ** attempt)
+                time.sleep(2**attempt)
 
     logger.error("indra_model_download_failed error=%s", last_error)
     return False
