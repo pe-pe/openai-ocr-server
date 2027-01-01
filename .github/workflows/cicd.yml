@@ -145,14 +145,14 @@ jobs:
         done
         exit 1
 
-    - name: Diagnose: container logs (runs only on health check failure)
+    - name: "Diagnose: container logs (runs only on health check failure)"
       if: failure()
       continue-on-error: true
       run: |
         echo "=== docker logs ocr-server-test ==="
         docker logs ocr-server-test 2>&1 || true
 
-    - name: Diagnose: model directory contents (runs only on health check failure)
+    - name: "Diagnose: model directory contents (runs only on health check failure)"
       if: failure()
       continue-on-error: true
       run: |
@@ -161,7 +161,7 @@ jobs:
         echo "=== /models listing ==="
         docker exec ocr-server-test ls -la /models/ 2>&1 || true
 
-    - name: Diagnose: raw /health response (runs only on health check failure)
+    - name: "Diagnose: raw /health response (runs only on health check failure)"
       if: failure()
       continue-on-error: true
       run: |
