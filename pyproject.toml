@@ -16,7 +16,9 @@ dependencies = [
     "PyYAML>=6.0",
     "Pillow>=11.0",
     "indra-ocr>=1.1",
-    "rapid-doc[cpu]>=0.9.12",
+    # rapid-doc[cpu]>=0.9.12 silently pulls GPU-only releases on upgrade.
+    # Pin to 0.9.12 which is confirmed CPU-compatible; newer versions require CUDA.
+    "rapid-doc[cpu]==0.9.12",
     "numpy>=2.5",
 ]
 
