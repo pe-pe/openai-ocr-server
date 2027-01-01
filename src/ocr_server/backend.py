@@ -11,6 +11,7 @@ import logging
 import os
 import threading
 import time
+import traceback
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -52,15 +53,30 @@ def _ensure_indra_models(directory: Path) -> bool:
     from indra_ocr import models as indra_models
 
     required = (*indra_models.FILES[:2], *indra_models.FILES[3:])
-    if all((directory / name).exists() for name in required):
+    missing = [name for name in required if not (directory / name).exists()]
+    logger.info(
+        "indra_model_dir_check path=%s required=%s missing=%s",
+        directory,
+        required,
+        missing,
+    )
+    if not missing:
         return True
 
-    # Retry the HF download a few times with backoff: transient network
-    # errors (common on some hosted runners) should not permanently fail
-    # model loading — fall back to the backend's default cache if all
-    # retries are exhausted.
+    logger.info(
+        "indra_model_download_start repo=%s revision=%s local_dir=%s",
+        indra_models.HF_REPO,
+        indra_models.HF_REVISION,
+        directory,
+    )
+
     last_error: Exception | None = None
     for attempt in range(3):
+        logger.info(
+            "indra_model_download_attempt attempt=%d/%d",
+            attempt + 1,
+            3,
+        )
         try:
             snapshot_download(
                 indra_models.HF_REPO,
@@ -68,6 +84,11 @@ def _ensure_indra_models(directory: Path) -> bool:
                 allow_patterns=["*.onnx", "meta.json", "lm.npz", "lm_*.npz"],
                 ignore_patterns=list(indra_models.MATH_FILES),
                 local_dir=directory,
+            )
+            logger.info(
+                "indra_model_download_attempt_success attempt=%d/%d",
+                attempt + 1,
+                3,
             )
             return True
         except OSError as exc:
@@ -77,18 +98,23 @@ def _ensure_indra_models(directory: Path) -> bool:
                 type(exc).__name__,
             )
             return False
-        except Exception as exc:  # noqa: BLE001 — retry on transient HF errors
+        except Exception as exc:
             last_error = exc
+            tb = traceback.format_exc()
             logger.warning(
-                "indra_model_download_attempt_failed attempt=%d/%d error=%s",
+                "indra_model_download_attempt_failed attempt=%d/%d error=%s traceback=%s",
                 attempt + 1,
                 3,
                 exc,
+                tb,
             )
             if attempt < 2:
                 time.sleep(2**attempt)
 
-    logger.error("indra_model_download_failed error=%s", last_error)
+    logger.error(
+        "indra_model_download_all_attempts_failed error=%s",
+        last_error,
+    )
     return False
 
 
