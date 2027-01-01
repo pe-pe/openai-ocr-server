@@ -82,7 +82,6 @@ def _ensure_indra_models(directory: Path) -> bool:
                 indra_models.HF_REPO,
                 revision=indra_models.HF_REVISION,
                 allow_patterns=["*.onnx", "meta.json", "lm.npz", "lm_*.npz"],
-                ignore_patterns=list(indra_models.MATH_FILES),
                 local_dir=directory,
             )
             logger.info(
