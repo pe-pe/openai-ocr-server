@@ -52,7 +52,11 @@ def _ensure_indra_models(directory: Path) -> bool:
     from huggingface_hub import snapshot_download
     from indra_ocr import models as indra_models
 
-    required = (*indra_models.FILES[:2], *indra_models.FILES[3:])
+    required = (
+        *indra_models.FILES[:2],
+        *indra_models.FILES[3:],
+        *indra_models.MATH_FILES,
+    )
     missing = [name for name in required if not (directory / name).exists()]
     logger.info(
         "indra_model_dir_check path=%s required=%s missing=%s",
@@ -81,7 +85,13 @@ def _ensure_indra_models(directory: Path) -> bool:
             snapshot_download(
                 indra_models.HF_REPO,
                 revision=indra_models.HF_REVISION,
-                allow_patterns=["*.onnx", "meta.json", "lm.npz", "lm_*.npz"],
+                allow_patterns=[
+                    "*.onnx",
+                    "meta.json",
+                    "lm.npz",
+                    "lm_*.npz",
+                    *indra_models.MATH_FILES,
+                ],
                 local_dir=directory,
             )
             logger.info(

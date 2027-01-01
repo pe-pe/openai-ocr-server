@@ -57,7 +57,7 @@ def _install_fake_snapshot_download(monkeypatch, download):
 
 
 def _write_indra_files(directory: Path) -> None:
-    for name in ("det.onnx", "rec.onnx", "order.onnx", "meta.json"):
+    for name in ("det.onnx", "rec.onnx", "order.onnx", "meta.json", "mathcls.onnx"):
         (directory / name).write_bytes(b"model")
 
 
